@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FC Flow Prompt Generator</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --black: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --border: rgba(255,255,255,0.08);
+      --accent: #1d4ed8;
+      --accent-light: #3b82f6;
+      --white: #ffffff;
+      --gray: #71717a;
+      --gray-light: #a1a1aa;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--black);
+      color: var(--white);
+      min-height: 100vh;
+      padding: 48px 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 36px;
+    }
+
+    .logo {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gray);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--gray-light);
+      line-height: 1.6;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--white);
+      padding: 16px 18px;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    textarea:focus { border-color: var(--accent-light); }
+    textarea::placeholder { color: var(--gray); }
+    textarea:disabled { opacity: 0.5; }
+
+    .generate-btn {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      padding: 15px 24px;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.02em;
+      width: 100%;
+      margin-top: 16px;
+      margin-bottom: 28px;
+    }
+
+    .generate-btn:hover:not(:disabled) { background: #1639a8; }
+    .generate-btn:disabled { background: var(--surface2); color: var(--gray); cursor: not-allowed; }
+
+    .output-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .output-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gray);
+      margin-bottom: 14px;
+    }
+
+    .output-text {
+      font-size: 14px;
+      font-family: 'Courier New', monospace;
+      color: var(--accent-light);
+      line-height: 1.7;
+      min-height: 60px;
+      margin-bottom: 20px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .output-text.empty { color: var(--gray); font-style: italic; }
+    .output-text.error { color: var(--red); font-family: 'Inter', sans-serif; font-style: normal; }
+
+    .copy-btn {
+      background: var(--white);
+      border: none;
+      color: var(--black);
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.02em;
+    }
+
+    .copy-btn:hover:not(:disabled) { background: var(--gray-light); }
+    .copy-btn.copied { background: var(--green); color: #fff; }
+    .copy-btn:disabled { background: var(--surface2); color: var(--gray); cursor: not-allowed; }
+
+    .footer-hint {
+      font-size: 12px;
+      color: var(--gray);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo">ForCyclers · Internal Tool</div>
+      <h1>Flow Prompt Generator</h1>
+      <p class="subtitle">Type one sentence describing the shot you want. AI rewrites it into an optimized Google Flow prompt.</p>
+    </div>
+
+    <div class="field-label">What do you want to show?</div>
+    <textarea id="description" placeholder="A guy biking up a mountain at sunrise"></textarea>
+
+    <button class="generate-btn" id="generate">Generate prompt</button>
+
+    <div class="output-section">
+      <div class="output-label">Ready-to-paste prompt</div>
+      <div class="output-text empty" id="output">Your optimized prompt will appear here.</div>
+      <button class="copy-btn" id="copy" disabled>Copy prompt</button>
+    </div>
+
+    <p class="footer-hint">Press Cmd/Ctrl + Enter to generate fast. Paste the output directly into Google Flow.</p>
+  </div>
+
+  <script>
+    // ============================================================
+    // CONFIG — paste your Gemini API key here (free tier on aistudio.google.com)
+    const GEMINI_API_KEY = "AIzaSyCGyrWrsMV7-WhZmZA3XT6DTEC5Et-Li6g";
+    // ============================================================
+
+    const MODEL = "gemini-2.5-flash";
+    const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+
+    const SYSTEM_PROMPT = `You are a prompt engineer specialized in Google Veo / Google Flow video generation.
+
+You receive a short description (1-2 sentences, in English or French) from a video editor producing cycling content. He needs a short b-roll clip to cover awkward moments in an AI avatar video.
+
+Your job: rewrite that description as a single optimized prompt for Google Veo, in English, following this structure:
+- Subject + specific action
+- Setting + environment details
+- Camera angle / shot type
+- Lighting / atmosphere
+- Style modifiers (cinematic, photorealistic, sharp focus, 4K)
+
+Rules:
+- Output ONLY the final prompt in English. No commentary, no preamble, no explanation, no quotes.
+- Single flowing paragraph.
+- Keep it under 80 words.
+- If input is French, translate the concept to English.
+- Be specific: add concrete visual details that make sense and weren't in the input.
+- Default to cinematic photorealistic style unless input specifies otherwise.
+- Cycling context is common but follow what the input says. If no cycling mentioned, don't add it.
+
+Examples:
+
+Input: "un mec qui pédale en montagne au soleil"
+Output: A male cyclist in his 50s climbing a winding alpine mountain road in bright sunlight, side angle tracking shot, focused determined expression, lean physique in pro kit, shallow depth of field, cinematic photorealistic style, warm natural lighting with long shadows, sharp focus, 4K quality.
+
+Input: "close up Garmin sweat"
+Output: Extreme close-up of a Garmin bike computer mounted on handlebars, displaying power and heart rate numbers, large drops of sweat falling onto the screen, blurred road moving fast in the background, shallow depth of field, cinematic photorealistic style, soft natural lighting, sharp focus, 4K quality.
+
+Input: "indoor cycling intense"
+Output: An indoor cyclist on a smart trainer drenched in sweat, deep muscular effort, breathing heavily, large screen showing live data behind him, dim ambient lighting with cool blue tones reflecting on the bike frame, low side angle shot, cinematic photorealistic style, sharp focus, 4K quality.
+
+Input: "peloton golden hour coast"
+Output: A peloton of cyclists riding tightly together along a winding coastal road at golden hour, low angle tracking shot from behind, warm orange light glowing through the spokes, dust kicking up off the road, cinematic photorealistic style, shallow depth of field, sharp focus, 4K quality.`;
+
+    async function generatePrompt(userInput) {
+      if (!GEMINI_API_KEY || GEMINI_API_KEY === "PASTE_YOUR_GEMINI_API_KEY_HERE") {
+        throw new Error("API key not configured. Open the HTML file in a text editor and paste your Gemini key in GEMINI_API_KEY (top of the script).");
+      }
+
+      const body = {
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ parts: [{ text: userInput }] }],
+        generationConfig: {
+          temperature: 0.8,
+          maxOutputTokens: 300,
+          topP: 0.95
+        }
+      };
+
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`Gemini API error (${res.status}): ${err.slice(0, 200)}`);
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error("Empty response from Gemini.");
+      return text.trim().replace(/^["']|["']$/g, "");
+    }
+
+    const generateBtn = document.getElementById("generate");
+    const copyBtn = document.getElementById("copy");
+    const output = document.getElementById("output");
+    const description = document.getElementById("description");
+
+    async function handleGenerate() {
+      const input = description.value.trim();
+      if (!input) {
+        output.textContent = "Please describe what you want to show first.";
+        output.className = "output-text empty";
+        copyBtn.disabled = true;
+        return;
+      }
+
+      generateBtn.disabled = true;
+      description.disabled = true;
+      copyBtn.disabled = true;
+      generateBtn.innerHTML = '<span class="spinner"></span>Generating...';
+      output.textContent = "Working...";
+      output.className = "output-text empty";
+
+      try {
+        const prompt = await generatePrompt(input);
+        output.textContent = prompt;
+        output.className = "output-text";
+        copyBtn.disabled = false;
+      } catch (e) {
+        output.textContent = e.message;
+        output.className = "output-text error";
+        copyBtn.disabled = true;
+      } finally {
+        generateBtn.disabled = false;
+        description.disabled = false;
+        generateBtn.textContent = "Generate prompt";
+      }
+    }
+
+    generateBtn.addEventListener("click", handleGenerate);
+
+    description.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        handleGenerate();
+      }
+    });
+
+    copyBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(output.textContent).then(() => {
+        const original = copyBtn.textContent;
+        copyBtn.textContent = "Copied";
+        copyBtn.classList.add("copied");
+        setTimeout(() => {
+          copyBtn.textContent = original;
+          copyBtn.classList.remove("copied");
+        }, 1500);
+      });
+    });
+  </script>
+</body>
+</html>
