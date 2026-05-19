@@ -257,8 +257,9 @@ Output: A peloton of cyclists riding tightly together along a winding coastal ro
         contents: [{ parts: [{ text: userInput }] }],
         generationConfig: {
           temperature: 0.8,
-          maxOutputTokens: 300,
-          topP: 0.95
+          maxOutputTokens: 600,
+          topP: 0.95,
+          thinkingConfig: { thinkingBudget: 0 }
         }
       };
 
